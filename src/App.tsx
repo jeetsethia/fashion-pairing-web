@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { api } from './api'
+import type { Garment, GarmentType, Outfit, PairReview } from './api'
+
+const TOKEN_KEY = 'forme.access_token'
+const SWATCH: Record<string, string> = {
+  black: '#272727', white: '#f4f1ea', cream: '#e9dfc9', beige: '#c7b596', navy: '#263b5b', blue: '#6688a4',
+  green: '#74836e', olive: '#8a8b58', brown: '#80634f', tan: '#b9946a', red: '#a34f47', pink: '#d7a6a4',
+  grey: '#92918d', gray: '#92918d', yellow: '#d0b75b', purple: '#89799e',
+}
+const colorValue = (color: string | null) => color ? SWATCH[color.toLowerCase()] || '#b8afa1' : '#d4cec3'
+const nice = (value: string | null) => value ? value[0].toUpperCase() + value.slice(1) : 'Unspecified'
+const outfitName = (shirt: Garment, pants: Garment) => `${nice(shirt.color)} shirt + ${nice(pants.color)} pants`
+
+function App() {
+  const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || '')
+  const [page, setPage] = useState<'wardrobe' | 'outfits'>('wardrobe')
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
+  const [authNotice, setAuthNotice] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [garments, setGarments] = useState<Garment[]>([])
+  const [outfits, setOutfits] = useState<Outfit[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [type, setType] = useState<GarmentType>('shirt')
+  const [color, setColor] = useState('')
+  const [pattern, setPattern] = useState('')
+  const [formality, setFormality] = useState('')
+  const [shirtId, setShirtId] = useState('')
+  const [pantsId, setPantsId] = useState('')
+  const [review, setReview] = useState<PairReview | null>(null)
+  const [outfitNameInput, setOutfitNameInput] = useState('')
+  const [saveNotice, setSaveNotice] = useState('')
+
+  const refresh = useCallback(async () => {
+    if (!token) return
+    setLoading(true); setError('')
+    try {
+      const [items, saved] = await Promise.all([api.garments(token), api.outfits(token)])
+      setGarments(items); setOutfits(saved)
+    } catch (e) { setError(message(e)) } finally { setLoading(false) }
+  }, [token])
+  useEffect(() => { void refresh() }, [refresh])
+
+  const shirts = useMemo(() => garments.filter((g) => g.garment_type === 'shirt'), [garments])
+  const pants = useMemo(() => garments.filter((g) => g.garment_type === 'pants'), [garments])
+  const selectedShirt = shirts.find((g) => g.id === shirtId)
+  const selectedPants = pants.find((g) => g.id === pantsId)
+  const isConfirmedRoute = window.location.pathname === '/auth/confirmed'
+
+  function logout() { sessionStorage.removeItem(TOKEN_KEY); setToken(''); setGarments([]); setOutfits([]); setReview(null) }
+  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setAuthError(''); setAuthNotice('')
+    const data = new FormData(event.currentTarget)
+    try {
+      const result = await api.auth(authMode, String(data.get('email')), String(data.get('password')))
+      if (result.session?.access_token) {
+        sessionStorage.setItem(TOKEN_KEY, result.session.access_token); sessionStorage.setItem('forme.email', result.user.email || ''); setToken(result.session.access_token)
+      } else {
+        setAuthNotice('Check your inbox to confirm your email, then come back here to sign in.')
+      }
+    } catch (e) { setAuthError(message(e)) } finally { setBusy(false) }
+  }
+  async function addGarment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError('')
+    try {
+      await api.addGarment(token, { garment_type: type, color: color.trim() || null, pattern: pattern || null, formality: formality || null })
+      setColor(''); setPattern(''); setFormality(''); await refresh()
+    } catch (e) { setError(message(e)) } finally { setBusy(false) }
+  }
+  async function removeGarment(id: string) {
+    setError('')
+    try { await api.deleteGarment(token, id); await refresh() } catch (e) { setError(message(e)) }
+  }
+  async function reviewPair() {
+    if (!selectedShirt || !selectedPants) return
+    setBusy(true); setError(''); setReview(null); setSaveNotice('')
+    try {
+      const result = await api.review(token, selectedShirt.id, selectedPants.id)
+      setReview(result); setOutfitNameInput(outfitName(selectedShirt, selectedPants))
+    } catch (e) { setError(message(e)) } finally { setBusy(false) }
+  }
+  async function saveOutfit() {
+    if (!selectedShirt || !selectedPants || !outfitNameInput.trim()) return
+    setBusy(true); setError(''); setSaveNotice('')
+    try {
+      const saved = await api.saveOutfit(token, selectedShirt.id, selectedPants.id, outfitNameInput.trim())
+      setOutfits((current) => [saved, ...current]); setSaveNotice('Outfit saved to your wardrobe.'); setPage('outfits')
+    } catch (e) { setError(message(e)) } finally { setBusy(false) }
+  }
+
+  if (isConfirmedRoute && !token) return <main className="auth-shell"><Brand /><section className="auth-card"><span className="eyebrow">EMAIL CONFIRMED</span><h1>Your wardrobe<br />is waiting.</h1><p>Return to the app and sign in with the email address you just confirmed.</p><a className="button primary full" href="/">Continue to sign in <span>↗</span></a></section><Footer /></main>
+  if (!token) return <main className="auth-shell"><Brand /><section className="auth-card"><span className="eyebrow">A MORE CONSIDERED CLOSET</span><h1>{authMode === 'login' ? 'Welcome back.' : 'Make room for style.'}</h1><p>{authMode === 'login' ? 'Your wardrobe, thoughtfully put together.' : 'Create an account to start building your wardrobe.'}</p>
+    <form onSubmit={submitAuth} className="stack"><label>Email address<input name="email" type="email" placeholder="you@example.com" autoComplete="email" required /></label><label>Password<input name="password" type="password" placeholder="At least 8 characters" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} minLength={8} required /></label>
+      {authError && <p className="alert error">{authError}</p>}{authNotice && <p className="alert success">{authNotice}</p>}<button className="button primary full" disabled={busy}>{busy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : 'Create account'} <span>↗</span></button>
+    </form><div className="auth-switch">{authMode === 'login' ? 'New to Forme?' : 'Already have an account?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError(''); setAuthNotice('') }}>{authMode === 'login' ? 'Create account' : 'Sign in'}</button></div></section><Footer /></main>
+
+  return <div className="app-shell"><aside className="sidebar"><Brand /><div className="side-label">YOUR SPACE</div><button className={`nav-link ${page === 'wardrobe' ? 'active' : ''}`} onClick={() => setPage('wardrobe')}><span className="nav-icon">▦</span> Wardrobe <span className="nav-count">{garments.length}</span></button><button className={`nav-link ${page === 'outfits' ? 'active' : ''}`} onClick={() => setPage('outfits')}><span className="nav-icon">✳</span> Saved outfits <span className="nav-count">{outfits.length}</span></button><div className="sidebar-bottom"><span className="avatar">{(sessionStorage.getItem('forme.email') || 'J').slice(0,1).toUpperCase()}</span><span className="account-copy"><strong>Your account</strong><small>Personal wardrobe</small></span><button className="icon-button" title="Sign out" onClick={logout}>↗</button></div></aside>
+    <main className="main-content"><header className="topbar"><span>PERSONAL STYLE / {page === 'wardrobe' ? 'WARDROBE' : 'SAVED OUTFITS'}</span><div className="topbar-right"><span className="status-dot" /> Your private space</div></header>
+      <div className="content-wrap">{page === 'wardrobe' ? <><section className="page-heading"><div><span className="eyebrow">THE EDIT</span><h1>Your wardrobe<span className="heading-period">.</span></h1><p>Keep your pieces close. Find combinations that feel like you.</p></div><div className="heading-note"><span>01 — 02</span><strong>COLLECT<br />& COMBINE</strong></div></section>
+        {error && <p className="alert error">{error}</p>}
+        <div className="wardrobe-layout"><section className="panel collection-panel"><div className="panel-heading"><div><span className="eyebrow">YOUR PIECES</span><h2>Garments <span className="muted-count">{garments.length}</span></h2></div><span className="subtle">{shirts.length} tops · {pants.length} bottoms</span></div>
+          {loading ? <div className="empty-state"><span className="loader" /> Loading your wardrobe…</div> : garments.length === 0 ? <div className="empty-state"><span className="empty-mark">＋</span><strong>A blank canvas.</strong><p>Add your first garment to start building outfits.</p></div> : <div className="garment-grid">{garments.map((g) => <GarmentCard key={g.id} garment={g} onDelete={() => void removeGarment(g.id)} />)}</div>}
+        </section>
+        <section className="panel add-panel"><span className="eyebrow">GROW YOUR EDIT</span><h2>Add a piece</h2><p className="panel-intro">A few details help us make more considered pairings.</p><form onSubmit={addGarment} className="stack"><label>Garment type<select value={type} onChange={(e) => setType(e.target.value as GarmentType)}><option value="shirt">Top / shirt</option><option value="pants">Bottom / pants</option></select></label><label>Primary color<input value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g. navy, cream" /></label><label>Pattern<select value={pattern} onChange={(e) => setPattern(e.target.value)}><option value="">Choose a pattern</option><option value="solid">Solid</option><option value="striped">Striped</option><option value="checked">Checked</option><option value="floral">Floral</option><option value="other">Other</option></select></label><label>Formality<select value={formality} onChange={(e) => setFormality(e.target.value)}><option value="">Choose formality</option><option value="casual">Casual</option><option value="smart_casual">Smart casual</option><option value="formal">Formal</option></select></label><button className="button dark full" disabled={busy}>Add to wardrobe <span>＋</span></button></form></section></div>
+        <section className="pair-section"><div className="section-heading"><div><span className="eyebrow">THE OUTFIT STUDIO</span><h2>Put two pieces together.</h2><p>Choose from your own wardrobe and get a considered pairing review.</p></div><span className="studio-number">02</span></div>
+          <div className="pair-builder"><div className="select-piece"><span className="eyebrow">01 / TOP</span><select value={shirtId} onChange={(e) => { setShirtId(e.target.value); setReview(null) }}><option value="">Choose a top</option>{shirts.map((g) => <option key={g.id} value={g.id}>{nice(g.color)} {g.pattern || ''} shirt</option>)}</select>{selectedShirt && <GarmentMini garment={selectedShirt} />}</div><div className="pair-symbol">＋</div><div className="select-piece"><span className="eyebrow">02 / BOTTOM</span><select value={pantsId} onChange={(e) => { setPantsId(e.target.value); setReview(null) }}><option value="">Choose pants</option>{pants.map((g) => <option key={g.id} value={g.id}>{nice(g.color)} {g.pattern || ''} pants</option>)}</select>{selectedPants && <GarmentMini garment={selectedPants} />}</div><button className="button primary review-button" disabled={!selectedShirt || !selectedPants || busy} onClick={() => void reviewPair()}>{busy ? 'Reviewing…' : 'Review pairing'} <span>↗</span></button></div>
+          {review && selectedShirt && selectedPants && <div className="review-card"><div className={`score-ring ${review.verdict}`}><strong>{review.score}</strong><small>STYLE SCORE</small></div><div className="review-copy"><span className="eyebrow">PAIRING REVIEW · {review.verdict.toUpperCase()}</span><h3>{nice(selectedShirt.color)} with {nice(selectedPants.color)}</h3><p>{review.explanation}</p></div><div className="review-save"><label>Outfit name<input value={outfitNameInput} onChange={(e) => setOutfitNameInput(e.target.value)} maxLength={80} /></label><button className="button dark" onClick={() => void saveOutfit()} disabled={busy || !outfitNameInput.trim()}>Save outfit <span>↗</span></button></div></div>}
+          {saveNotice && <p className="alert success">{saveNotice}</p>}</section>
+      </> : <><section className="page-heading"><div><span className="eyebrow">YOUR PERSONAL ARCHIVE</span><h1>Saved outfits<span className="heading-period">.</span></h1><p>Looks you have chosen to keep, ready when you need them.</p></div><div className="heading-note"><span>03 — 03</span><strong>YOUR STYLE,<br />REMEMBERED</strong></div></section>{error && <p className="alert error">{error}</p>}{loading ? <div className="empty-state"><span className="loader" /> Loading saved outfits…</div> : outfits.length === 0 ? <div className="empty-state large"><span className="empty-mark">✳</span><strong>No saved outfits yet.</strong><p>Review a pairing in your wardrobe, then save the combinations you love.</p><button className="button dark" onClick={() => setPage('wardrobe')}>Go to wardrobe <span>↗</span></button></div> : <div className="outfit-grid">{outfits.map((o) => <article className="outfit-card" key={o.id}><div className="outfit-swatches"><div style={{ background: colorValue(o.shirt.color) }} /><span>＋</span><div style={{ background: colorValue(o.pants.color) }} /></div><div className="outfit-card-copy"><span className="eyebrow">SAVED LOOK</span><h3>{o.name}</h3><p>{nice(o.shirt.color)} top · {nice(o.pants.color)} pants</p><small>{new Date(o.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small></div></article>)}</div>}</>}</div>
+      <footer className="app-footer"><span>FORME — A WARDROBE IN PROGRESS</span><span>MADE FOR YOUR EVERYDAY</span></footer>
+    </main></div>
+}
+
+function GarmentCard({ garment, onDelete }: { garment: Garment; onDelete: () => void }) {
+  return <article className="garment-card"><div className="garment-visual" style={{ background: `linear-gradient(145deg, ${colorValue(garment.color)}, ${colorValue(garment.color)} 62%, #eee9e0)` }}><span className="garment-symbol">{garment.garment_type === 'shirt' ? '⌑' : '⋔'}</span><span className="type-pill">{garment.garment_type === 'shirt' ? 'TOP' : 'BOTTOM'}</span><button className="delete-button" title="Remove garment" onClick={onDelete}>×</button></div><div className="garment-info"><strong>{nice(garment.color)} {garment.garment_type === 'shirt' ? 'shirt' : 'pants'}</strong><span>{[garment.pattern, garment.formality?.replace('_', ' ')].filter(Boolean).join(' · ') || 'No extra details'}</span></div></article>
+}
+function GarmentMini({ garment }: { garment: Garment }) { return <div className="garment-mini"><span style={{ background: colorValue(garment.color) }} /><div><strong>{nice(garment.color)} {garment.garment_type}</strong><small>{[garment.pattern, garment.formality?.replace('_', ' ')].filter(Boolean).join(' · ') || 'Wardrobe piece'}</small></div></div> }
+function Brand() { return <a className="brand" href="/"><span className="brand-mark">f.</span><span>forme<small>PERSONAL STYLE</small></span></a> }
+function Footer() { return <footer className="auth-footer">A LITTLE MORE YOU, EVERY DAY <span>© FORME</span></footer> }
+function message(error: unknown) { return error instanceof Error ? error.message : 'Something went wrong. Please try again.' }
+
+export default App
