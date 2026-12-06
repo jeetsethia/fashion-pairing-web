@@ -196,7 +196,6 @@ a { color: inherit; text-decoration: none; }
 .garment-visual { position: relative; display: grid; height: 148px; place-items: center; overflow: hidden; }
 .garment-visual:after { position: absolute; inset: 0; border-bottom: 1px solid rgba(41,35,31,.22); background: linear-gradient(145deg,#fff7 0%,transparent 45%,#29231f22 100%); content: ''; }
 .garment-symbol { transform: rotate(-8deg); color: #fff9e8b8; font: 75px 'Playfair Display',serif; text-shadow: 1px 3px 6px #29231f55; }
-.garment-image { width: 100%; height: 100%; object-fit: contain; }
 .type-pill { position: absolute; z-index: 1; top: 9px; left: 9px; border: 1px solid var(--ink); background: var(--citron); padding: 4px 7px; color: var(--ink); font-size: 7px; font-weight: 700; letter-spacing: 1px; }
 .delete-button { position: absolute; z-index: 2; top: 7px; right: 7px; display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--wine); font-size: 17px; line-height: 1; opacity: .9; transition: .14s ease; }
 .delete-button:hover { transform: rotate(90deg); background: var(--wine); color: var(--paper-bright); }
@@ -210,7 +209,6 @@ a { color: inherit; text-decoration: none; }
 .add-panel .stack label { font-size: 10px; }
 .add-panel .stack input,.add-panel .stack select { height: 39px; font-size: 11px; }
 .add-panel .button { margin-top: 3px; }
-.image-quota-note { color: var(--muted); font-size: 9px; text-align: center; }
 .empty-state { display: flex; min-height: 177px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 1px dashed #aa9b87; padding: 20px; color: var(--muted); font-size: 11px; text-align: center; }
 .empty-state strong { color: var(--ink); font: 500 19px 'Playfair Display',serif; }
 .empty-state p { margin: 0; font-size: 11px; }
@@ -225,9 +223,11 @@ a { color: inherit; text-decoration: none; }
 .section-heading h2 { margin-top: 7px; font-size: 25px; }
 .section-heading p { margin: 7px 0 0; color: var(--muted); font-size: 11px; }
 .studio-number { color: #b7a994; font: 500 32px 'Playfair Display',serif; }
-.pair-builder { display: grid; grid-template-columns: minmax(160px,1fr) 31px minmax(160px,1fr) auto; align-items: end; gap: 13px; border: 1px solid var(--ink); background: #e1d6c3; padding: 18px; box-shadow: 4px 4px 0 var(--citron); }
+.pair-builder { display: grid; grid-template-columns: minmax(145px,1fr) 31px minmax(145px,1fr) minmax(130px,.7fr) auto; align-items: end; gap: 13px; border: 1px solid var(--ink); background: #e1d6c3; padding: 18px; box-shadow: 4px 4px 0 var(--citron); }
 .select-piece { display: grid; gap: 9px; }
 .select-piece select { height: 41px; background-color: var(--paper-bright); }
+.mannequin-select { display: grid; gap: 9px; color: var(--ink); font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.mannequin-select select { height: 41px; background-color: var(--paper-bright); font-size: 11px; letter-spacing: normal; }
 .pair-symbol { align-self: center; margin-top: 18px; color: var(--tomato); font: 24px 'Playfair Display',serif; text-align: center; }
 .garment-mini { display: flex; min-height: 41px; align-items: center; gap: 9px; }
 .garment-mini > span { width: 34px; height: 34px; border: 1px solid var(--ink); border-radius: 50%; box-shadow: 2px 2px 0 var(--wine); }
@@ -243,6 +243,8 @@ a { color: inherit; text-decoration: none; }
 .score-ring.good { border-color: #486247; background: #c6d4a7; color: #30442f; }
 .review-copy h3 { margin: 6px 0; color: var(--ink); font: 500 18px 'Playfair Display',serif; }
 .review-copy p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.outfit-preview-image { display: block; width: min(100%,360px); max-height: 420px; margin-top: 13px; border: 1px solid #c8b9a3; background: #f1eadf; object-fit: contain; }
+.review-copy .image-notice { margin-top: 10px; border-color: #c5aa68; background: #f5efdc; color: var(--ink); }
 .review-save { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
 .review-save input { height: 39px; font-size: 11px; }
 .review-save .button { min-height: 39px; padding: 0 12px; white-space: nowrap; }

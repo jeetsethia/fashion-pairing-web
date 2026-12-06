@@ -7,11 +7,9 @@ export type Garment = {
   color: string | null
   pattern: string | null
   formality: string | null
-  image_url: string | null
-  mannequin: 'female' | 'male' | null
   created_at: string
 }
-export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; explanation: string; suggested_outfit_name: string }
+export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; explanation: string; suggested_outfit_name: string; image_data: string | null; image_message: string | null }
 export type Outfit = { id: string; name: string; created_at: string; shirt: Garment; pants: Garment }
 export type AuthResult = {
   user: { id: string; email: string | null }
@@ -41,12 +39,12 @@ export const api = {
   auth: (mode: 'login' | 'signup', email: string, password: string) =>
     request<AuthResult>(`/auth/${mode}`, undefined, { method: 'POST', body: JSON.stringify({ email, password }) }),
   garments: (token: string) => request<Garment[]>('/wardrobe/garments', token),
-  addGarment: (token: string, data: Pick<Garment, 'garment_type' | 'color' | 'pattern' | 'formality'> & { mannequin: 'female' | 'male' }) =>
+  addGarment: (token: string, data: Pick<Garment, 'garment_type' | 'color' | 'pattern' | 'formality'>) =>
     request<Garment>('/wardrobe/garments', token, { method: 'POST', body: JSON.stringify(data) }),
   deleteGarment: (token: string, id: string) =>
     request<void>(`/wardrobe/garments/${id}`, token, { method: 'DELETE' }),
-  review: (token: string, shirtId: string, pantsId: string) =>
-    request<PairReview>('/wardrobe/pairings/review', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId }) }),
+  review: (token: string, shirtId: string, pantsId: string, mannequin: 'female' | 'male') =>
+    request<PairReview>('/wardrobe/pairings/review', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, mannequin }) }),
   outfits: (token: string) => request<Outfit[]>('/wardrobe/outfits', token),
   saveOutfit: (token: string, shirtId: string, pantsId: string, name: string) =>
     request<Outfit>('/wardrobe/outfits', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, name }) }),
