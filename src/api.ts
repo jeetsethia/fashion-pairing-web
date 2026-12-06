@@ -43,8 +43,8 @@ export const api = {
     request<Garment>('/wardrobe/garments', token, { method: 'POST', body: JSON.stringify(data) }),
   deleteGarment: (token: string, id: string) =>
     request<void>(`/wardrobe/garments/${id}`, token, { method: 'DELETE' }),
-  review: (token: string, shirtId: string, pantsId: string, mannequin: 'female' | 'male') =>
-    request<PairReview>('/wardrobe/pairings/review', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, mannequin }) }),
+  review: (token: string, shirtId: string, pantsId: string, mannequin: 'female' | 'male', signal?: AbortSignal) =>
+    request<PairReview>('/wardrobe/pairings/review', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, mannequin }), signal }),
   outfits: (token: string) => request<Outfit[]>('/wardrobe/outfits', token),
   saveOutfit: (token: string, shirtId: string, pantsId: string, name: string) =>
     request<Outfit>('/wardrobe/outfits', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, name }) }),
