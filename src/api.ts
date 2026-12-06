@@ -7,6 +7,8 @@ export type Garment = {
   color: string | null
   pattern: string | null
   formality: string | null
+  image_url: string | null
+  mannequin: 'female' | 'male' | null
   created_at: string
 }
 export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; explanation: string; suggested_outfit_name: string }
@@ -39,7 +41,7 @@ export const api = {
   auth: (mode: 'login' | 'signup', email: string, password: string) =>
     request<AuthResult>(`/auth/${mode}`, undefined, { method: 'POST', body: JSON.stringify({ email, password }) }),
   garments: (token: string) => request<Garment[]>('/wardrobe/garments', token),
-  addGarment: (token: string, data: Pick<Garment, 'garment_type' | 'color' | 'pattern' | 'formality'>) =>
+  addGarment: (token: string, data: Pick<Garment, 'garment_type' | 'color' | 'pattern' | 'formality'> & { mannequin: 'female' | 'male' }) =>
     request<Garment>('/wardrobe/garments', token, { method: 'POST', body: JSON.stringify(data) }),
   deleteGarment: (token: string, id: string) =>
     request<void>(`/wardrobe/garments/${id}`, token, { method: 'DELETE' }),
