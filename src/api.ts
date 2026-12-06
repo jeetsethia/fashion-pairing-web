@@ -9,7 +9,7 @@ export type Garment = {
   formality: string | null
   created_at: string
 }
-export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; explanation: string }
+export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; explanation: string; suggested_outfit_name: string }
 export type Outfit = { id: string; name: string; created_at: string; shirt: Garment; pants: Garment }
 export type AuthResult = {
   user: { id: string; email: string | null }

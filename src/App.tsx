@@ -11,7 +11,6 @@ const SWATCH: Record<string, string> = {
 }
 const colorValue = (color: string | null) => color ? SWATCH[color.toLowerCase()] || '#b8afa1' : '#d4cec3'
 const nice = (value: string | null) => value ? value[0].toUpperCase() + value.slice(1) : 'Unspecified'
-const outfitName = (shirt: Garment, pants: Garment) => `${nice(shirt.color)} shirt + ${nice(pants.color)} pants`
 
 function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || '')
@@ -79,7 +78,7 @@ function App() {
     setBusy(true); setError(''); setReview(null); setSaveNotice('')
     try {
       const result = await api.review(token, selectedShirt.id, selectedPants.id)
-      setReview(result); setOutfitNameInput(outfitName(selectedShirt, selectedPants))
+      setReview(result); setOutfitNameInput(result.suggested_outfit_name)
     } catch (e) { setError(message(e)) } finally { setBusy(false) }
   }
   async function saveOutfit() {
