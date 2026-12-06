@@ -174,6 +174,9 @@ a { color: inherit; text-decoration: none; }
 .outfit-card-copy h3 { margin: 6px 0; color: var(--ink); font: 500 18px 'Playfair Display',serif; }
 .outfit-card-copy p { margin: 0 0 12px; color: var(--muted); font-size: 10px; text-transform: capitalize; }
 .outfit-card-copy small { color: var(--quiet); font-size: 9px; }
+.outfit-card-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.outfit-delete-button { border: 0; padding: 4px 0; background: transparent; color: var(--wine); font: inherit; font-size: 10px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.outfit-delete-button:disabled { opacity: .5; cursor: wait; }
 
 @media (max-width: 1080px) {
   .content-wrap { padding-right: 28px; padding-left: 28px; }

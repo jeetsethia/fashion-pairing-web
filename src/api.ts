@@ -48,4 +48,6 @@ export const api = {
   outfits: (token: string) => request<Outfit[]>('/wardrobe/outfits', token),
   saveOutfit: (token: string, shirtId: string, pantsId: string, name: string) =>
     request<Outfit>('/wardrobe/outfits', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, name }) }),
+  deleteOutfit: (token: string, id: string) =>
+    request<void>(`/wardrobe/outfits/${id}`, token, { method: 'DELETE' }),
 }
