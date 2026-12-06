@@ -196,6 +196,7 @@ a { color: inherit; text-decoration: none; }
 .garment-visual { position: relative; display: grid; height: 148px; place-items: center; overflow: hidden; }
 .garment-visual:after { position: absolute; inset: 0; border-bottom: 1px solid rgba(41,35,31,.22); background: linear-gradient(145deg,#fff7 0%,transparent 45%,#29231f22 100%); content: ''; }
 .garment-symbol { transform: rotate(-8deg); color: #fff9e8b8; font: 75px 'Playfair Display',serif; text-shadow: 1px 3px 6px #29231f55; }
+.garment-image { width: 100%; height: 100%; object-fit: contain; }
 .type-pill { position: absolute; z-index: 1; top: 9px; left: 9px; border: 1px solid var(--ink); background: var(--citron); padding: 4px 7px; color: var(--ink); font-size: 7px; font-weight: 700; letter-spacing: 1px; }
 .delete-button { position: absolute; z-index: 2; top: 7px; right: 7px; display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); color: var(--wine); font-size: 17px; line-height: 1; opacity: .9; transition: .14s ease; }
 .delete-button:hover { transform: rotate(90deg); background: var(--wine); color: var(--paper-bright); }
@@ -209,6 +210,7 @@ a { color: inherit; text-decoration: none; }
 .add-panel .stack label { font-size: 10px; }
 .add-panel .stack input,.add-panel .stack select { height: 39px; font-size: 11px; }
 .add-panel .button { margin-top: 3px; }
+.image-quota-note { color: var(--muted); font-size: 9px; text-align: center; }
 .empty-state { display: flex; min-height: 177px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 1px dashed #aa9b87; padding: 20px; color: var(--muted); font-size: 11px; text-align: center; }
 .empty-state strong { color: var(--ink); font: 500 19px 'Playfair Display',serif; }
 .empty-state p { margin: 0; font-size: 11px; }
