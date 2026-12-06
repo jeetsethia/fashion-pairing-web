@@ -32,6 +32,9 @@ function App() {
   const [review, setReview] = useState<PairReview | null>(null)
   const [outfitNameInput, setOutfitNameInput] = useState('')
   const [saveNotice, setSaveNotice] = useState('')
+  const [outfitToDelete, setOutfitToDelete] = useState<Outfit | null>(null)
+  const [deletingOutfit, setDeletingOutfit] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const refresh = useCallback(async () => {
     if (!token) return
@@ -42,6 +45,14 @@ function App() {
     } catch (e) { setError(message(e)) } finally { setLoading(false) }
   }, [token])
   useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    if (!outfitToDelete) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !deletingOutfit) setOutfitToDelete(null)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [outfitToDelete, deletingOutfit])
 
   const shirts = useMemo(() => garments.filter((g) => g.garment_type === 'shirt'), [garments])
   const pants = useMemo(() => garments.filter((g) => g.garment_type === 'pants'), [garments])
@@ -89,13 +100,14 @@ function App() {
       setOutfits((current) => [saved, ...current]); setSaveNotice('Outfit saved to your wardrobe.'); setPage('outfits')
     } catch (e) { setError(message(e)) } finally { setBusy(false) }
   }
-  async function removeOutfit(outfit: Outfit) {
-    if (!window.confirm(`Delete “${outfit.name}”? This cannot be undone.`)) return
-    setError(''); setBusy(true)
+  async function confirmRemoveOutfit() {
+    if (!outfitToDelete) return
+    setDeleteError(''); setDeletingOutfit(true)
     try {
-      await api.deleteOutfit(token, outfit.id)
-      setOutfits((current) => current.filter((item) => item.id !== outfit.id))
-    } catch (e) { setError(message(e)) } finally { setBusy(false) }
+      await api.deleteOutfit(token, outfitToDelete.id)
+      setOutfits((current) => current.filter((item) => item.id !== outfitToDelete.id))
+      setOutfitToDelete(null)
+    } catch (e) { setDeleteError(message(e)) } finally { setDeletingOutfit(false) }
   }
 
   if (isConfirmedRoute && !token) return <main className="auth-shell"><Brand /><section className="auth-card"><span className="eyebrow">EMAIL CONFIRMED</span><h1>Your wardrobe<br />is waiting.</h1><p>Return to the app and sign in with the email address you just confirmed.</p><a className="button primary full" href="/">Continue to sign in <span>↗</span></a></section><Footer /></main>
@@ -116,9 +128,9 @@ function App() {
           <div className="pair-builder"><div className="select-piece"><span className="eyebrow">01 / TOP</span><select value={shirtId} onChange={(e) => { setShirtId(e.target.value); setReview(null) }}><option value="">Choose a top</option>{shirts.map((g) => <option key={g.id} value={g.id}>{nice(g.color)} {g.pattern || ''} shirt</option>)}</select>{selectedShirt && <GarmentMini garment={selectedShirt} />}</div><div className="pair-symbol">＋</div><div className="select-piece"><span className="eyebrow">02 / BOTTOM</span><select value={pantsId} onChange={(e) => { setPantsId(e.target.value); setReview(null) }}><option value="">Choose pants</option>{pants.map((g) => <option key={g.id} value={g.id}>{nice(g.color)} {g.pattern || ''} pants</option>)}</select>{selectedPants && <GarmentMini garment={selectedPants} />}</div><button className="button primary review-button" disabled={!selectedShirt || !selectedPants || busy} onClick={() => void reviewPair()}>{busy ? 'Reviewing…' : 'Review pairing'} <span>↗</span></button></div>
           {review && selectedShirt && selectedPants && <div className="review-card"><div className={`score-ring ${review.verdict}`}><strong>{review.score}</strong><small>STYLE SCORE</small></div><div className="review-copy"><span className="eyebrow">PAIRING REVIEW · {review.verdict.toUpperCase()}</span><h3>{nice(selectedShirt.color)} with {nice(selectedPants.color)}</h3><p>{review.explanation}</p></div><div className="review-save"><label>Outfit name<input value={outfitNameInput} onChange={(e) => setOutfitNameInput(e.target.value)} maxLength={80} /></label><button className="button dark" onClick={() => void saveOutfit()} disabled={busy || !outfitNameInput.trim()}>Save outfit <span>↗</span></button></div></div>}
           {saveNotice && <p className="alert success">{saveNotice}</p>}</section>
-      </> : <><section className="page-heading"><div><span className="eyebrow">YOUR PERSONAL ARCHIVE</span><h1>Saved outfits<span className="heading-period">.</span></h1><p>Looks you have chosen to keep, ready when you need them.</p></div><div className="heading-note"><span>03 — 03</span><strong>YOUR STYLE,<br />REMEMBERED</strong></div></section>{error && <p className="alert error">{error}</p>}{loading ? <div className="empty-state"><span className="loader" /> Loading saved outfits…</div> : outfits.length === 0 ? <div className="empty-state large"><span className="empty-mark">✳</span><strong>No saved outfits yet.</strong><p>Review a pairing in your wardrobe, then save the combinations you love.</p><button className="button dark" onClick={() => setPage('wardrobe')}>Go to wardrobe <span>↗</span></button></div> : <div className="outfit-grid">{outfits.map((o) => <article className="outfit-card" key={o.id}><div className="outfit-swatches"><div style={{ background: colorValue(o.shirt.color) }} /><span>＋</span><div style={{ background: colorValue(o.pants.color) }} /></div><div className="outfit-card-copy"><span className="eyebrow">SAVED LOOK</span><h3>{o.name}</h3><p>{nice(o.shirt.color)} top · {nice(o.pants.color)} pants</p><div className="outfit-card-tools"><small>{new Date(o.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small><button className="outfit-delete-button" onClick={() => void removeOutfit(o)} disabled={busy} aria-label="Delete outfit">Delete</button></div></div></article>)}</div>}</>}</div>
+      </> : <><section className="page-heading"><div><span className="eyebrow">YOUR PERSONAL ARCHIVE</span><h1>Saved outfits<span className="heading-period">.</span></h1><p>Looks you have chosen to keep, ready when you need them.</p></div><div className="heading-note"><span>03 — 03</span><strong>YOUR STYLE,<br />REMEMBERED</strong></div></section>{error && <p className="alert error">{error}</p>}{loading ? <div className="empty-state"><span className="loader" /> Loading saved outfits…</div> : outfits.length === 0 ? <div className="empty-state large"><span className="empty-mark">✳</span><strong>No saved outfits yet.</strong><p>Review a pairing in your wardrobe, then save the combinations you love.</p><button className="button dark" onClick={() => setPage('wardrobe')}>Go to wardrobe <span>↗</span></button></div> : <div className="outfit-grid">{outfits.map((o) => <article className="outfit-card" key={o.id}><div className="outfit-swatches"><div style={{ background: colorValue(o.shirt.color) }} /><span>＋</span><div style={{ background: colorValue(o.pants.color) }} /></div><div className="outfit-card-copy"><span className="eyebrow">SAVED LOOK</span><h3>{o.name}</h3><p>{nice(o.shirt.color)} top · {nice(o.pants.color)} pants</p><div className="outfit-card-tools"><small>{new Date(o.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small><button className="outfit-delete-button" onClick={() => { setOutfitToDelete(o); setDeleteError('') }} disabled={deletingOutfit} aria-label="Delete outfit">Delete</button></div></div></article>)}</div>}</>}</div>
       <footer className="app-footer"><span>FORME — A WARDROBE IN PROGRESS</span><span>MADE FOR YOUR EVERYDAY</span></footer>
-    </main></div>
+    </main>{outfitToDelete && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !deletingOutfit) setOutfitToDelete(null) }}><section className="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-outfit-title"><button className="modal-close" onClick={() => setOutfitToDelete(null)} disabled={deletingOutfit} aria-label="Close dialog">×</button><span className="eyebrow">YOUR PERSONAL ARCHIVE</span><span className="dialog-index">01 / LETTING GO</span><h2 id="delete-outfit-title">Take this look<br />out of rotation?</h2><p><strong>{outfitToDelete.name}</strong> will be removed from your saved outfits. The garments stay in your wardrobe.</p>{deleteError && <p className="alert error">{deleteError}</p>}<div className="dialog-actions"><button className="button light" autoFocus onClick={() => setOutfitToDelete(null)} disabled={deletingOutfit}>Keep this look</button><button className="button dialog-delete" onClick={() => void confirmRemoveOutfit()} disabled={deletingOutfit}>{deletingOutfit ? 'Removing…' : 'Remove outfit'} <span>×</span></button></div></section></div>}</div>
 }
 
 function GarmentCard({ garment, onDelete }: { garment: Garment; onDelete: () => void }) {
