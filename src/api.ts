@@ -10,7 +10,7 @@ export type Garment = {
   created_at: string
 }
 export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; explanation: string; suggested_outfit_name: string; image_data: string | null; image_mime_type: string | null; image_message: string | null }
-export type Outfit = { id: string; name: string; created_at: string; shirt: Garment; pants: Garment }
+export type Outfit = { id: string; name: string; created_at: string; shirt: Garment; pants: Garment; image_url: string | null; image_message: string | null }
 export type AuthResult = {
   user: { id: string; email: string | null }
   session: { access_token: string; refresh_token: string } | null
@@ -46,8 +46,8 @@ export const api = {
   review: (token: string, shirtId: string, pantsId: string, mannequin: 'female' | 'male', signal?: AbortSignal) =>
     request<PairReview>('/wardrobe/pairings/review', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, mannequin }), signal }),
   outfits: (token: string) => request<Outfit[]>('/wardrobe/outfits', token),
-  saveOutfit: (token: string, shirtId: string, pantsId: string, name: string) =>
-    request<Outfit>('/wardrobe/outfits', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, name }) }),
+  saveOutfit: (token: string, shirtId: string, pantsId: string, name: string, imageData: string | null, imageMimeType: string | null) =>
+    request<Outfit>('/wardrobe/outfits', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, name, image_data: imageData, image_mime_type: imageMimeType }) }),
   deleteOutfit: (token: string, id: string) =>
     request<void>(`/wardrobe/outfits/${id}`, token, { method: 'DELETE' }),
 }
