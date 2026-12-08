@@ -112,7 +112,7 @@ export function CalendarTab({ token, outfits, onGoOutfits }: Props) {
   return <>
     <section className="page-heading calendar-heading">
       <div><span className="eyebrow">A LITTLE AHEAD</span><h1>Your calendar<span className="heading-period">.</span></h1><p>Give a saved look a day to look forward to.</p></div>
-      <div className="heading-note"><span>{String(monthPlans).padStart(2, '0')} PLANNED</span><strong>PLAN<br />YOUR LOOKS</strong></div>
+      <div className="heading-note"><span>{String(monthPlans).padStart(2, '0')} PLANNED</span><strong>Plan<br />your looks</strong></div>
     </section>
     <div className="calendar-layout">
       <section className="calendar-board panel">
