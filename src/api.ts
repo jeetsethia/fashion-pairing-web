@@ -11,6 +11,7 @@ export type Garment = {
 }
 export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; explanation: string; suggested_outfit_name: string; image_data: string | null; image_mime_type: string | null; image_message: string | null }
 export type Outfit = { id: string; name: string; created_at: string; shirt: Garment; pants: Garment; image_url: string | null; image_message: string | null }
+export type CalendarDay = { calendar_date: string; outfit: Outfit; created_at: string; updated_at: string }
 export type AuthResult = {
   user: { id: string; email: string | null }
   session: { access_token: string; refresh_token: string } | null
@@ -50,4 +51,10 @@ export const api = {
     request<Outfit>('/wardrobe/outfits', token, { method: 'POST', body: JSON.stringify({ shirt_id: shirtId, pants_id: pantsId, name, image_data: imageData, image_mime_type: imageMimeType }) }),
   deleteOutfit: (token: string, id: string) =>
     request<void>(`/wardrobe/outfits/${id}`, token, { method: 'DELETE' }),
+  calendar: (token: string, startDate: string, endDate: string) =>
+    request<CalendarDay[]>(`/wardrobe/calendar?start_date=${startDate}&end_date=${endDate}`, token),
+  assignCalendarDay: (token: string, calendarDate: string, outfitId: string) =>
+    request<CalendarDay>(`/wardrobe/calendar/${calendarDate}`, token, { method: 'PUT', body: JSON.stringify({ outfit_id: outfitId }) }),
+  removeCalendarDay: (token: string, calendarDate: string) =>
+    request<void>(`/wardrobe/calendar/${calendarDate}`, token, { method: 'DELETE' }),
 }

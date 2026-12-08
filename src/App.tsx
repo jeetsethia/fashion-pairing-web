@@ -5,6 +5,7 @@ import type { Garment, GarmentType, Outfit, PairReview } from './api'
 import { Brand, PRODUCT_NAME } from './Brand'
 import { colorSwatch } from './color'
 import { WelcomePage } from './WelcomePage'
+import { CalendarTab } from './CalendarTab'
 
 const TOKEN_KEY = 'forme.access_token'
 const REVIEW_TIMEOUT_SECONDS = 300
@@ -18,7 +19,7 @@ const nice = (value: string | null) => value ? value[0].toUpperCase() + value.sl
 
 function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || '')
-  const [page, setPage] = useState<'wardrobe' | 'outfits'>('wardrobe')
+  const [page, setPage] = useState<'wardrobe' | 'outfits' | 'calendar'>('wardrobe')
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
   const [authNotice, setAuthNotice] = useState('')
   const [authError, setAuthError] = useState('')
@@ -138,9 +139,9 @@ function App() {
       {authError && <p className="alert error">{authError}</p>}{authNotice && <p className="alert success">{authNotice}</p>}<button className="button primary full" disabled={busy}>{busy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : 'Create account'} <span>↗</span></button>
     </form><div className="auth-switch">{authMode === 'login' ? `New to ${PRODUCT_NAME}?` : 'Already have an account?'} <button onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError(''); setAuthNotice('') }}>{authMode === 'login' ? 'Create account' : 'Sign in'}</button></div></section><Footer /></main>
 
-  return <div className="app-shell"><aside className="sidebar"><Brand /><div className="side-label">YOUR SPACE</div><button className={`nav-link ${page === 'wardrobe' ? 'active' : ''}`} onClick={() => setPage('wardrobe')}><span className="nav-icon">▦</span> Wardrobe <span className="nav-count">{garments.length}</span></button><button className={`nav-link ${page === 'outfits' ? 'active' : ''}`} onClick={() => setPage('outfits')}><span className="nav-icon">✳</span> Saved outfits <span className="nav-count">{outfits.length}</span></button><div className="sidebar-bottom"><span className="avatar">{(sessionStorage.getItem('forme.email') || 'J').slice(0,1).toUpperCase()}</span><span className="account-copy"><strong>Your account</strong><small>Personal wardrobe</small></span><button className="icon-button" title="Sign out" onClick={logout}>↗</button></div></aside>
-    <main className="main-content"><header className="topbar"><span>PERSONAL STYLE / {page === 'wardrobe' ? 'WARDROBE' : 'SAVED OUTFITS'}</span><div className="topbar-right"><span className="status-dot" /> Your private space</div></header>
-      <div className="content-wrap">{page === 'wardrobe' ? <><section className="page-heading"><div><span className="eyebrow">THE EDIT</span><h1>Your wardrobe<span className="heading-period">.</span></h1><p>Keep your pieces close. Find combinations that feel like you.</p></div><div className="heading-note"><span>01 — 02</span><strong>COLLECT<br />& COMBINE</strong></div></section>
+  return <div className="app-shell"><aside className="sidebar"><Brand /><div className="side-label">YOUR SPACE</div><button className={`nav-link ${page === 'wardrobe' ? 'active' : ''}`} onClick={() => setPage('wardrobe')}><span className="nav-icon">▦</span> Wardrobe <span className="nav-count">{garments.length}</span></button><button className={`nav-link ${page === 'outfits' ? 'active' : ''}`} onClick={() => setPage('outfits')}><span className="nav-icon">✳</span> Saved outfits <span className="nav-count">{outfits.length}</span></button><button className={`nav-link ${page === 'calendar' ? 'active' : ''}`} onClick={() => setPage('calendar')}><span className="nav-icon">◷</span> Calendar</button><div className="sidebar-bottom"><span className="avatar">{(sessionStorage.getItem('forme.email') || 'J').slice(0,1).toUpperCase()}</span><span className="account-copy"><strong>Your account</strong><small>Personal wardrobe</small></span><button className="icon-button" title="Sign out" onClick={logout}>↗</button></div></aside>
+    <main className="main-content"><header className="topbar"><span>PERSONAL STYLE / {page === 'wardrobe' ? 'WARDROBE' : page === 'outfits' ? 'SAVED OUTFITS' : 'CALENDAR'}</span><div className="topbar-right"><span className="status-dot" /> Your private space</div></header>
+      <div className="content-wrap">{page === 'calendar' ? <CalendarTab token={token} outfits={outfits} onGoOutfits={() => setPage('outfits')} /> : page === 'wardrobe' ? <><section className="page-heading"><div><span className="eyebrow">THE EDIT</span><h1>Your wardrobe<span className="heading-period">.</span></h1><p>Keep your pieces close. Find combinations that feel like you.</p></div><div className="heading-note"><span>01 — 02</span><strong>COLLECT<br />& COMBINE</strong></div></section>
         {error && <p className="alert error">{error}</p>}
         <div className="wardrobe-layout"><section className="panel collection-panel"><div className="panel-heading"><div><span className="eyebrow">YOUR PIECES</span><h2>Garments <span className="muted-count">{garments.length}</span></h2></div><span className="subtle">{shirts.length} tops · {pants.length} bottoms</span></div>
           {loading ? <div className="empty-state"><span className="loader" /> Loading your wardrobe…</div> : garments.length === 0 ? <div className="empty-state"><span className="empty-mark">＋</span><strong>A blank canvas.</strong><p>Add your first garment to start building outfits.</p></div> : <div className="garment-grid">{garments.map((g) => <GarmentCard key={g.id} garment={g} onDelete={() => void removeGarment(g.id)} />)}</div>}
