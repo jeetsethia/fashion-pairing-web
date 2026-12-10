@@ -12,6 +12,7 @@ export type Garment = {
 export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; explanation: string; suggested_outfit_name: string; image_data: string | null; image_mime_type: string | null; image_message: string | null }
 export type Outfit = { id: string; name: string; created_at: string; shirt: Garment; pants: Garment; image_url: string | null; image_message: string | null }
 export type CalendarDay = { calendar_date: string; outfit: Outfit; created_at: string; updated_at: string }
+export type OOTDRecommendation = { date: string; outfit: Outfit | null }
 export type AuthResult = {
   user: { id: string; email: string | null }
   session: { access_token: string; refresh_token: string } | null
@@ -57,4 +58,11 @@ export const api = {
     request<CalendarDay>(`/wardrobe/calendar/${calendarDate}`, token, { method: 'PUT', body: JSON.stringify({ outfit_id: outfitId }) }),
   removeCalendarDay: (token: string, calendarDate: string) =>
     request<void>(`/wardrobe/calendar/${calendarDate}`, token, { method: 'DELETE' }),
+  recommendOOTD: (token: string, date: string, excludeOutfitId?: string) => {
+    const params = new URLSearchParams({ date })
+    if (excludeOutfitId) params.set('exclude_outfit_id', excludeOutfitId)
+    return request<OOTDRecommendation>(`/wardrobe/ootd?${params}`, token)
+  },
+  markOOTDWorn: (token: string, outfitId: string, wornDate: string) =>
+    request<void>('/wardrobe/ootd/wear', token, { method: 'POST', body: JSON.stringify({ outfit_id: outfitId, worn_date: wornDate }) }),
 }
