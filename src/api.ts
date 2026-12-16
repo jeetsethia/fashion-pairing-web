@@ -13,6 +13,7 @@ export type PairReview = { score: number; verdict: 'good' | 'okay' | 'poor'; exp
 export type Outfit = { id: string; name: string; created_at: string; shirt: Garment; pants: Garment; image_url: string | null; image_message: string | null }
 export type CalendarDay = { calendar_date: string; outfit: Outfit; created_at: string; updated_at: string }
 export type OOTDRecommendation = { date: string; outfit: Outfit | null }
+export type SupportChatMessage = { role: 'user' | 'assistant'; content: string }
 export type AuthResult = {
   user: { id: string; email: string | null }
   session: { access_token: string; refresh_token: string } | null
@@ -65,4 +66,6 @@ export const api = {
   },
   markOOTDWorn: (token: string, outfitId: string, wornDate: string) =>
     request<void>('/wardrobe/ootd/wear', token, { method: 'POST', body: JSON.stringify({ outfit_id: outfitId, worn_date: wornDate }) }),
+  supportChat: (token: string, messages: SupportChatMessage[]) =>
+    request<{ answer: string }>('/wardrobe/support/chat', token, { method: 'POST', body: JSON.stringify({ messages }) }),
 }
